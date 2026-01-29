@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LoL Skin Guesser - ¿Qué Skin es?</title>
+    <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --gold: #C8AA6E;
+            --gold-dark: #8B7336;
+            --blue: #0A1428;
+            --blue-light: #0E2B52;
+            --cyan: #0BC5E8;
+            --red: #E84057;
+            --bg-dark: #010A13;
+            --text: #F0E6D2;
+        }
+
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: linear-gradient(135deg, var(--bg-dark) 0%, var(--blue) 50%, var(--blue-light) 100%);
+            min-height: 100vh;
+            color: var(--text);
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(200, 170, 110, 0.1) 0%, transparent 50%),
+                radial-gradient(circle at 80% 80%, rgba(11, 197, 232, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 1;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+            padding: 30px 20px;
+            background: linear-gradient(135deg, rgba(200, 170, 110, 0.1), rgba(11, 197, 232, 0.05));
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            box-shadow: 0 0 30px rgba(200, 170, 110, 0.3);
+            position: relative;
+            overflow: hidden;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(
+                45deg,
+                transparent 30%,
+                rgba(200, 170, 110, 0.1) 50%,
+                transparent 70%
+            );
+            animation: shine 3s infinite;
+        }
+
+        @keyframes shine {
+            0% { transform: translateX(-100%) translateY(-100%) rotate(45deg); }
+            100% { transform: translateX(100%) translateY(100%) rotate(45deg); }
+        }
+
+        h1 {
+            font-family: 'Bebas Neue', cursive;
+            font-size: 4rem;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--cyan) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            margin-bottom: 10px;
+            text-shadow: 0 0 30px rgba(200, 170, 110, 0.5);
+            position: relative;
+            z-index: 1;
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .game-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 30px;
+            gap: 20px;
+        }
+
+        .info-box {
+            flex: 1;
+            background: rgba(10, 20, 40, 0.7);
+            border: 2px solid var(--gold-dark);
+            border-radius: 8px;
+            padding: 15px;
+            text-align: center;
+            backdrop-filter: blur(10px);
+        }
+
+        .info-label {
+            font-size: 0.9rem;
+            color: var(--gold);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+
+        .info-value {
+            font-size: 2rem;
+            font-weight: 700;
+            color: var(--cyan);
+        }
+
+        .image-container {
+            width: 100%;
+            height: 400px;
+            border: 3px solid var(--gold);
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5);
+            background: var(--bg-dark);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .zoom-image {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.5s ease;
+            transform-origin: center center;
+        }
+
+        .loading {
+            color: var(--gold);
+            font-size: 1.5rem;
+            text-align: center;
+        }
+
+        .loading::after {
+            content: '...';
+            animation: dots 1.5s infinite;
+        }
+
+        @keyframes dots {
+            0%, 20% { content: '.'; }
+            40% { content: '..'; }
+            60%, 100% { content: '...'; }
+        }
+
+        .input-section {
+            margin-bottom: 30px;
+        }
+
+        .search-wrapper {
+            position: relative;
+            margin-bottom: 20px;
+        }
+
+        input[type="text"] {
+            width: 100%;
+            padding: 18px 20px;
+            font-size: 1.2rem;
+            font-family: 'Rajdhani', sans-serif;
+            background: rgba(10, 20, 40, 0.9);
+            border: 2px solid var(--gold-dark);
+            border-radius: 8px;
+            color: var(--text);
+            transition: all 0.3s;
+        }
+
+        input[type="text"]:focus {
+            outline: none;
+            border-color: var(--gold);
+            box-shadow: 0 0 20px rgba(200, 170, 110, 0.3);
+        }
+
+        .autocomplete-items {
+            position: absolute;
+            border: 2px solid var(--gold-dark);
+            border-top: none;
+            z-index: 99;
+            top: 100%;
+            left: 0;
+            right: 0;
+            max-height: 300px;
+            overflow-y: auto;
+            background: rgba(10, 20, 40, 0.98);
+            backdrop-filter: blur(10px);
+            border-radius: 0 0 8px 8px;
+        }
+
+        .autocomplete-items div {
+            padding: 15px;
+            cursor: pointer;
+            border-bottom: 1px solid rgba(200, 170, 110, 0.2);
+            transition: all 0.2s;
+        }
+
+        .autocomplete-items div:hover {
+            background: rgba(200, 170, 110, 0.2);
+        }
+
+        .autocomplete-active {
+            background: rgba(11, 197, 232, 0.3) !important;
+        }
+
+        button {
+            width: 100%;
+            padding: 18px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            font-family: 'Bebas Neue', cursive;
+            letter-spacing: 2px;
+            background: linear-gradient(135deg, var(--gold) 0%, var(--gold-dark) 100%);
+            color: var(--bg-dark);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            box-shadow: 0 5px 20px rgba(200, 170, 110, 0.4);
+        }
+
+        button:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 30px rgba(200, 170, 110, 0.6);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .guesses {
+            margin-top: 30px;
+        }
+
+        .guess-item {
+            background: rgba(10, 20, 40, 0.7);
+            border: 2px solid var(--red);
+            border-left-width: 6px;
+            padding: 15px;
+            margin-bottom: 10px;
+            border-radius: 6px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .guess-item.correct {
+            border-color: #4CAF50;
+            background: rgba(76, 175, 80, 0.2);
+        }
+
+        .guess-number {
+            font-weight: 700;
+            color: var(--gold);
+            font-size: 1.1rem;
+        }
+
+        .guess-text {
+            flex: 1;
+            margin-left: 15px;
+            font-size: 1.1rem;
+        }
+
+        .message {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 8px;
+            font-size: 1.3rem;
+            font-weight: 600;
+            animation: pulse 0.5s ease;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+
+        .message.success {
+            background: rgba(76, 175, 80, 0.3);
+            border: 2px solid #4CAF50;
+            color: #4CAF50;
+        }
+
+        .message.failure {
+            background: rgba(232, 64, 87, 0.3);
+            border: 2px solid var(--red);
+            color: var(--red);
+        }
+
+        .new-game-btn {
+            background: linear-gradient(135deg, var(--cyan) 0%, var(--blue-light) 100%);
+            color: var(--text);
+            margin-top: 20px;
+        }
+
+        .hint {
+            text-align: center;
+            font-size: 1rem;
+            color: var(--gold);
+            margin-top: 10px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            h1 {
+                font-size: 2.5rem;
+            }
+
+            .game-info {
+                flex-direction: column;
+            }
+
+            .image-container {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>LoL Skin Guesser</h1>
+            <div class="subtitle">¿Puedes adivinar la skin?</div>
+        </header>
+
+        <div class="game-info">
+            <div class="info-box">
+                <div class="info-label">Intento</div>
+                <div class="info-value" id="current-attempt">1</div>
+            </div>
+            <div class="info-box">
+                <div class="info-label">Intentos restantes</div>
+                <div class="info-value" id="remaining-attempts">6</div>
+            </div>
+            <div class="info-box">
+                <div class="info-label">Zoom</div>
+                <div class="info-value" id="zoom-level">650%</div>
+            </div>
+        </div>
+
+        <div class="image-container">
+            <div class="loading" id="loading-indicator">Cargando imagen</div>
+            <img id="skin-image" class="zoom-image" src="" alt="Skin de League of Legends" style="display: none;">
+        </div>
+
+        <div class="input-section">
+            <div class="search-wrapper">
+                <input 
+                    type="text" 
+                    id="guess-input" 
+                    placeholder="Escribe el nombre del campeón y la skin..."
+                    autocomplete="off"
+                >
+            </div>
+            <button id="submit-btn" onclick="submitGuess()">Adivinar</button>
+            <div class="hint">Consejo: La imagen se aleja con cada intento fallido</div>
+        </div>
+
+        <div id="message"></div>
+
+        <div class="guesses" id="guesses-list"></div>
+    </div>
+
+    <script>
+        // Base de datos COMPLETA con nombres REALES de skins
+        const skinsDatabase = [
+            // Aatrox
+            {c:"Aatrox",s:"Classic",i:0},{c:"Aatrox",s:"Justicar",i:1},{c:"Aatrox",s:"Mecha",i:2},{c:"Aatrox",s:"Sea Hunter",i:3},{c:"Aatrox",s:"Blood Moon",i:7},{c:"Aatrox",s:"Victorious",i:9},{c:"Aatrox",s:"Odyssey",i:11},
+            // Ahri
+            {c:"Ahri",s:"Classic",i:0},{c:"Ahri",s:"Dynasty",i:1},{c:"Ahri",s:"Midnight",i:2},{c:"Ahri",s:"Foxfire",i:3},{c:"Ahri",s:"Popstar",i:4},{c:"Ahri",s:"Challenger",i:5},{c:"Ahri",s:"Academy",i:6},{c:"Ahri",s:"Arcade",i:7},{c:"Ahri",s:"Star Guardian",i:14},{c:"Ahri",s:"K/DA",i:15},{c:"Ahri",s:"Elderwood",i:17},{c:"Ahri",s:"Spirit Blossom",i:65},{c:"Ahri",s:"K/DA ALL OUT",i:27},
+            // Akali
+            {c:"Akali",s:"Classic",i:0},{c:"Akali",s:"Stinger",i:1},{c:"Akali",s:"Crimson",i:2},{c:"Akali",s:"Nurse",i:4},{c:"Akali",s:"Blood Moon",i:5},{c:"Akali",s:"Silverfang",i:6},{c:"Akali",s:"Headhunter",i:7},{c:"Akali",s:"PROJECT",i:8},{c:"Akali",s:"K/DA",i:13},{c:"Akali",s:"True Damage",i:14},{c:"Akali",s:"K/DA ALL OUT",i:15},
+            // Alistar
+            {c:"Alistar",s:"Classic",i:0},{c:"Alistar",s:"Golden",i:1},{c:"Alistar",s:"Matador",i:2},{c:"Alistar",s:"Longhorn",i:3},{c:"Alistar",s:"Unchained",i:4},{c:"Alistar",s:"Infernal",i:6},{c:"Alistar",s:"Hextech",i:10},
+            // Amumu
+            {c:"Amumu",s:"Classic",i:0},{c:"Amumu",s:"Pharaoh",i:1},{c:"Amumu",s:"Vancouver",i:2},{c:"Amumu",s:"Emumu",i:3},{c:"Amumu",s:"Re-Gifted",i:4},{c:"Amumu",s:"Surprise Party",i:7},{c:"Amumu",s:"Infernal",i:8},
+            // Anivia
+            {c:"Anivia",s:"Classic",i:0},{c:"Anivia",s:"Team Spirit",i:1},{c:"Anivia",s:"Bird of Prey",i:2},{c:"Anivia",s:"Hextech",i:3},{c:"Anivia",s:"Blackfrost",i:4},{c:"Anivia",s:"Prehistoric",i:5},{c:"Anivia",s:"Festival Queen",i:6},{c:"Anivia",s:"Cosmic Flight",i:7},
+            // Annie  
+            {c:"Annie",s:"Classic",i:0},{c:"Annie",s:"Goth",i:1},{c:"Annie",s:"Red Riding",i:2},{c:"Annie",s:"Prom Queen",i:4},{c:"Annie",s:"Reverse",i:6},{c:"Annie",s:"Panda",i:8},{c:"Annie",s:"Hextech",i:11},{c:"Annie",s:"Super Galaxy",i:12},
+            // Ashe
+            {c:"Ashe",s:"Classic",i:0},{c:"Ashe",s:"Freljord",i:1},{c:"Ashe",s:"Sherwood Forest",i:2},{c:"Ashe",s:"Woad",i:3},{c:"Ashe",s:"Queen",i:4},{c:"Ashe",s:"Heartseeker",i:6},{c:"Ashe",s:"Marauder",i:7},{c:"Ashe",s:"PROJECT",i:8},{c:"Ashe",s:"Championship",i:9},{c:"Ashe",s:"Cosmic Queen",i:11},{c:"Ashe",s:"High Noon",i:12},
+            // Aurelion Sol
+            {c:"AurelionSol",s:"Classic",i:0},{c:"AurelionSol",s:"Ashen Lord",i:1},{c:"AurelionSol",s:"Mecha",i:2},{c:"AurelionSol",s:"Storm Dragon",i:10},
+            // Azir
+            {c:"Azir",s:"Classic",i:0},{c:"Azir",s:"Galactic",i:1},{c:"Azir",s:"Gravelord",i:2},{c:"Azir",s:"SKT T1",i:3},{c:"Azir",s:"Warring Kingdoms",i:4},
+            // Bard
+            {c:"Bard",s:"Classic",i:0},{c:"Bard",s:"Elderwood",i:1},{c:"Bard",s:"Snow Day",i:2},{c:"Bard",s:"Bard Bard",i:3},{c:"Bard",s:"Astronaut",i:15},
+            // Blitzcrank
+            {c:"Blitzcrank",s:"Classic",i:0},{c:"Blitzcrank",s:"Rusty",i:1},{c:"Blitzcrank",s:"Goalkeeper",i:2},{c:"Blitzcrank",s:"Boom Boom",i:3},{c:"Blitzcrank",s:"iBlitzcrank",i:5},{c:"Blitzcrank",s:"Battle Boss",i:8},{c:"Blitzcrank",s:"Lancer Paragon",i:10},
+            // Brand
+            {c:"Brand",s:"Classic",i:0},{c:"Brand",s:"Apocalyptic",i:1},{c:"Brand",s:"Vandal",i:2},{c:"Brand",s:"Cryocore",i:3},{c:"Brand",s:"Spirit Fire",i:4},{c:"Brand",s:"Battle Boss",i:5},{c:"Brand",s:"Arclight",i:7},
+            // Braum
+            {c:"Braum",s:"Classic",i:0},{c:"Braum",s:"Dragonslayer",i:1},{c:"Braum",s:"El Tigre",i:2},{c:"Braum",s:"Lionheart",i:3},{c:"Braum",s:"Santa",i:4},{c:"Braum",s:"Crime City",i:15},
+            // Caitlyn
+            {c:"Caitlyn",s:"Classic",i:0},{c:"Caitlyn",s:"Resistance",i:1},{c:"Caitlyn",s:"Sheriff",i:2},{c:"Caitlyn",s:"Safari",i:3},{c:"Caitlyn",s:"Officer",i:4},{c:"Caitlyn",s:"Headhunter",i:6},{c:"Caitlyn",s:"Lunar Wraith",i:7},{c:"Caitlyn",s:"Pulsefire",i:8},{c:"Caitlyn",s:"Pool Party",i:9},{c:"Caitlyn",s:"Arcade",i:11},{c:"Caitlyn",s:"Battle Academia",i:13},
+            // Camille
+            {c:"Camille",s:"Classic",i:0},{c:"Camille",s:"Program",i:1},{c:"Camille",s:"Coven",i:2},{c:"Camille",s:"iG",i:9},{c:"Camille",s:"Arcana",i:10},
+            // Cassiopeia
+            {c:"Cassiopeia",s:"Classic",i:0},{c:"Cassiopeia",s:"Desperada",i:1},{c:"Cassiopeia",s:"Siren",i:2},{c:"Cassiopeia",s:"Mythic",i:3},{c:"Cassiopeia",s:"Jade Fang",i:4},{c:"Cassiopeia",s:"Eternum",i:8},{c:"Cassiopeia",s:"Spirit Blossom",i:9},
+            // Cho'Gath
+            {c:"Chogath",s:"Classic",i:0},{c:"Chogath",s:"Nightmare",i:1},{c:"Chogath",s:"Gentleman",i:2},{c:"Chogath",s:"Loch Ness",i:3},{c:"Chogath",s:"Jurassic",i:4},{c:"Chogath",s:"Battlecast Prime",i:5},{c:"Chogath",s:"Dark Star",i:7},
+            // Corki
+            {c:"Corki",s:"Classic",i:0},{c:"Corki",s:"UFO",i:1},{c:"Corki",s:"Red Baron",i:2},{c:"Corki",s:"Hot Rod",i:4},{c:"Corki",s:"Arcade",i:8},
+            // Darius
+            {c:"Darius",s:"Classic",i:0},{c:"Darius",s:"Lord",i:1},{c:"Darius",s:"Bioforge",i:2},{c:"Darius",s:"Woad King",i:3},{c:"Darius",s:"Dunkmaster",i:4},{c:"Darius",s:"Academy",i:8},{c:"Darius",s:"God-King",i:14},{c:"Darius",s:"High Noon",i:15},
+            // Diana
+            {c:"Diana",s:"Classic",i:0},{c:"Diana",s:"Dark Valkyrie",i:1},{c:"Diana",s:"Lunar Goddess",i:2},{c:"Diana",s:"Blood Moon",i:3},{c:"Diana",s:"Dark Waters",i:11},{c:"Diana",s:"Dragonslayer",i:12},{c:"Diana",s:"Battle Queen",i:14},
+            // Dr. Mundo
+            {c:"DrMundo",s:"Classic",i:0},{c:"DrMundo",s:"Toxic",i:1},{c:"DrMundo",s:"Mr. Mundoverse",i:2},{c:"DrMundo",s:"Corporate",i:3},{c:"DrMundo",s:"Executioner",i:5},{c:"DrMundo",s:"Pool Party",i:9},
+            // Draven
+            {c:"Draven",s:"Classic",i:0},{c:"Draven",s:"Soul Reaver",i:1},{c:"Draven",s:"Gladiator",i:2},{c:"Draven",s:"Primetime",i:3},{c:"Draven",s:"Pool Party",i:4},{c:"Draven",s:"Beast Hunter",i:5},{c:"Draven",s:"Draven Draven",i:6},
+            // Ekko
+            {c:"Ekko",s:"Classic",i:0},{c:"Ekko",s:"Sandstorm",i:1},{c:"Ekko",s:"Academy",i:2},{c:"Ekko",s:"PROJECT",i:3},{c:"Ekko",s:"SKT T1",i:10},{c:"Ekko",s:"Pulsefire",i:11},{c:"Ekko",s:"True Damage",i:15},
+            // Elise
+            {c:"Elise",s:"Classic",i:0},{c:"Elise",s:"Death Blossom",i:1},{c:"Elise",s:"Victorious",i:2},{c:"Elise",s:"Blood Moon",i:3},{c:"Elise",s:"SKT T1",i:4},{c:"Elise",s:"Super Galaxy",i:5},
+            // Evelynn
+            {c:"Evelynn",s:"Classic",i:0},{c:"Evelynn",s:"Shadow",i:1},{c:"Evelynn",s:"Masquerade",i:2},{c:"Evelynn",s:"Tango",i:3},{c:"Evelynn",s:"Blood Moon",i:5},{c:"Evelynn",s:"K/DA",i:15},{c:"Evelynn",s:"K/DA ALL OUT",i:16},{c:"Evelynn",s:"Sugar Rush",i:17},
+            // Ezreal
+            {c:"Ezreal",s:"Classic",i:0},{c:"Ezreal",s:"Nottingham",i:1},{c:"Ezreal",s:"Striker",i:2},{c:"Ezreal",s:"Frosted",i:3},{c:"Ezreal",s:"Explorer",i:4},{c:"Ezreal",s:"Pulsefire",i:5},{c:"Ezreal",s:"TPA",i:6},{c:"Ezreal",s:"Debonair",i:7},{c:"Ezreal",s:"Ace of Spades",i:8},{c:"Ezreal",s:"Arcade",i:9},{c:"Ezreal",s:"Star Guardian",i:16},{c:"Ezreal",s:"Battle Academia",i:17},{c:"Ezreal",s:"Pajama Guardian",i:18},{c:"Ezreal",s:"Psyops",i:20},
+            // Fiddlesticks
+            {c:"Fiddlesticks",s:"Classic",i:0},{c:"Fiddlesticks",s:"Spectral",i:1},{c:"Fiddlesticks",s:"Union Jack",i:2},{c:"Fiddlesticks",s:"Bandito",i:3},{c:"Fiddlesticks",s:"Pumpkinhead",i:4},{c:"Fiddlesticks",s:"Surprise Party",i:6},{c:"Fiddlesticks",s:"Risen",i:7},
+            // Fiora
+            {c:"Fiora",s:"Classic",i:0},{c:"Fiora",s:"Royal Guard",i:1},{c:"Fiora",s:"Nightraven",i:2},{c:"Fiora",s:"Headmistress",i:3},{c:"Fiora",s:"PROJECT",i:4},{c:"Fiora",s:"Pool Party",i:5},{c:"Fiora",s:"Soaring Sword",i:8},{c:"Fiora",s:"iG",i:15},{c:"Fiora",s:"Pulsefire",i:16},
+            // Fizz
+            {c:"Fizz",s:"Classic",i:0},{c:"Fizz",s:"Atlantean",i:1},{c:"Fizz",s:"Tundra",i:2},{c:"Fizz",s:"Fisherman",i:3},{c:"Fizz",s:"Void",i:4},{c:"Fizz",s:"Super Galaxy",i:8},{c:"Fizz",s:"Fuzz Fizz",i:14},
+            // Galio
+            {c:"Galio",s:"Classic",i:0},{c:"Galio",s:"Enchanted",i:1},{c:"Galio",s:"Hextech",i:2},{c:"Galio",s:"Commando",i:3},{c:"Galio",s:"Debonair",i:4},{c:"Galio",s:"Birdio",i:6},{c:"Galio",s:"Infernal",i:13},
+            // Gangplank
+            {c:"Gangplank",s:"Classic",i:0},{c:"Gangplank",s:"Spooky",i:1},{c:"Gangplank",s:"Minuteman",i:2},{c:"Gangplank",s:"Sailor",i:3},{c:"Gangplank",s:"Captain",i:7},{c:"Gangplank",s:"Dreadnova",i:8},{c:"Gangplank",s:"FPX",i:14},
+            // Garen
+            {c:"Garen",s:"Classic",i:0},{c:"Garen",s:"Sanguine",i:1},{c:"Garen",s:"Desert Trooper",i:2},{c:"Garen",s:"Commando",i:3},{c:"Garen",s:"Dreadknight",i:4},{c:"Garen",s:"Steel Legion",i:5},{c:"Garen",s:"Warring Kingdoms",i:8},{c:"Garen",s:"God-King",i:13},{c:"Garen",s:"Mecha Kingdoms",i:27},
+            // Gnar
+            {c:"Gnar",s:"Classic",i:0},{c:"Gnar",s:"Dino",i:1},{c:"Gnar",s:"Gentleman",i:2},{c:"Gnar",s:"Snow Day",i:3},{c:"Gnar",s:"El Leon",i:4},{c:"Gnar",s:"Super Galaxy",i:7},
+            // Gragas
+            {c:"Gragas",s:"Classic",i:0},{c:"Gragas",s:"Scuba",i:1},{c:"Gragas",s:"Hillbilly",i:2},{c:"Gragas",s:"Santa",i:3},{c:"Gragas",s:"Gragas Esq.",i:4},{c:"Gragas",s:"Oktoberfest",i:6},{c:"Gragas",s:"Fnatic",i:7},{c:"Gragas",s:"Caskbreaker",i:9},
+            // Graves
+            {c:"Graves",s:"Classic",i:0},{c:"Graves",s:"Hired Gun",i:1},{c:"Graves",s:"Jailbreak",i:2},{c:"Graves",s:"Mafia",i:3},{c:"Graves",s:"Pool Party",i:5},{c:"Graves",s:"Cutthroat",i:6},{c:"Graves",s:"Praetorian",i:18},
+            // Hecarim
+            {c:"Hecarim",s:"Classic",i:0},{c:"Hecarim",s:"Blood Knight",i:1},{c:"Hecarim",s:"Reaper",i:2},{c:"Hecarim",s:"Headless",i:3},{c:"Hecarim",s:"Arcade",i:4},{c:"Hecarim",s:"Elderwood",i:5},{c:"Hecarim",s:"High Noon",i:8},
+            // Heimerdinger
+            {c:"Heimerdinger",s:"Classic",i:0},{c:"Heimerdinger",s:"Alien Invader",i:1},{c:"Heimerdinger",s:"Blast Zone",i:2},{c:"Heimerdinger",s:"Piltover Customs",i:3},{c:"Heimerdinger",s:"Snowmerdinger",i:4},{c:"Heimerdinger",s:"Pool Party",i:6},
+            // Illaoi
+            {c:"Illaoi",s:"Classic",i:0},{c:"Illaoi",s:"Void Bringer",i:1},{c:"Illaoi",s:"Resistance",i:2},{c:"Illaoi",s:"Battlecast",i:10},
+            // Irelia
+            {c:"Irelia",s:"Classic",i:0},{c:"Irelia",s:"Nightblade",i:1},{c:"Irelia",s:"Aviator",i:2},{c:"Irelia",s:"Infiltrator",i:3},{c:"Irelia",s:"Frostblade",i:4},{c:"Irelia",s:"Order of the Lotus",i:5},{c:"Irelia",s:"Divine Sword",i:16},{c:"Irelia",s:"iG",i:17},{c:"Irelia",s:"PROJECT",i:18},
+            // Ivern
+            {c:"Ivern",s:"Classic",i:0},{c:"Ivern",s:"Candy King",i:1},{c:"Ivern",s:"Dunkmaster",i:2},
+            // Janna
+            {c:"Janna",s:"Classic",i:0},{c:"Janna",s:"Tempest",i:1},{c:"Janna",s:"Hextech",i:2},{c:"Janna",s:"Frost Queen",i:3},{c:"Janna",s:"Forecast",i:5},{c:"Janna",s:"Star Guardian",i:6},{c:"Janna",s:"Sacred Sword",i:7},{c:"Janna",s:"Battle Queen",i:13},
+            // Jarvan IV
+            {c:"JarvanIV",s:"Classic",i:0},{c:"JarvanIV",s:"Commando",i:1},{c:"JarvanIV",s:"Dragonslayer",i:2},{c:"JarvanIV",s:"Darkforge",i:3},{c:"JarvanIV",s:"Victorious",i:4},{c:"JarvanIV",s:"Warring Kingdoms",i:5},{c:"JarvanIV",s:"SSG",i:8},
+            // Jax
+            {c:"Jax",s:"Classic",i:0},{c:"Jax",s:"The Mighty",i:1},{c:"Jax",s:"Vandal",i:2},{c:"Jax",s:"Angler",i:3},{c:"Jax",s:"PAX",i:4},{c:"Jax",s:"Nemesis",i:6},{c:"Jax",s:"SKT T1",i:7},{c:"Jax",s:"God Staff",i:12},{c:"Jax",s:"Mecha Kingdoms",i:13},
+            // Jayce
+            {c:"Jayce",s:"Classic",i:0},{c:"Jayce",s:"Full Metal",i:1},{c:"Jayce",s:"Debonair",i:2},{c:"Jayce",s:"Forsaken",i:3},{c:"Jayce",s:"Bright Hammer",i:4},{c:"Jayce",s:"Battle Academia",i:5},
+            // Jhin
+            {c:"Jhin",s:"Classic",i:0},{c:"Jhin",s:"High Noon",i:1},{c:"Jhin",s:"Blood Moon",i:2},{c:"Jhin",s:"SKT T1",i:3},{c:"Jhin",s:"PROJECT",i:4},{c:"Jhin",s:"Shan Hai Scrolls",i:14},{c:"Jhin",s:"Dark Cosmic",i:15},
+            // Jinx
+            {c:"Jinx",s:"Classic",i:0},{c:"Jinx",s:"Mafia",i:1},{c:"Jinx",s:"Firecracker",i:2},{c:"Jinx",s:"Slayer",i:3},{c:"Jinx",s:"Star Guardian",i:4},{c:"Jinx",s:"PROJECT",i:5},{c:"Jinx",s:"Odyssey",i:6},{c:"Jinx",s:"Ambitious Elf",i:20},{c:"Jinx",s:"Heartseeker",i:29},
+            // Kai'Sa
+            {c:"Kaisa",s:"Classic",i:0},{c:"Kaisa",s:"Bullet Angel",i:1},{c:"Kaisa",s:"K/DA",i:2},{c:"Kaisa",s:"Prestige K/DA",i:3},{c:"Kaisa",s:"iG",i:4},{c:"Kaisa",s:"Arcade",i:14},{c:"Kaisa",s:"K/DA ALL OUT",i:15},{c:"Kaisa",s:"Lagoon Dragon",i:25},
+            // Kalista
+            {c:"Kalista",s:"Classic",i:0},{c:"Kalista",s:"Blood Moon",i:1},{c:"Kalista",s:"Championship",i:2},{c:"Kalista",s:"SKT T1",i:3},{c:"Kalista",s:"Marauder",i:9},
+            // Karma
+            {c:"Karma",s:"Classic",i:0},{c:"Karma",s:"Sun Goddess",i:1},{c:"Karma",s:"Sakura",i:2},{c:"Karma",s:"Traditional",i:3},{c:"Karma",s:"Order of the Lotus",i:4},{c:"Karma",s:"Warden",i:5},{c:"Karma",s:"Dark Star",i:9},
+            // Karthus
+            {c:"Karthus",s:"Classic",i:0},{c:"Karthus",s:"Phantom",i:1},{c:"Karthus",s:"Statue of",i:2},{c:"Karthus",s:"Grim Reaper",i:3},{c:"Karthus",s:"Pentakill",i:4},{c:"Karthus",s:"Fnatic",i:5},
+            // Kassadin
+            {c:"Kassadin",s:"Classic",i:0},{c:"Kassadin",s:"Festival",i:1},{c:"Kassadin",s:"Deep One",i:2},{c:"Kassadin",s:"Pre-Void",i:3},{c:"Kassadin",s:"Harbinger",i:4},{c:"Kassadin",s:"Cosmic Reaver",i:5},
+            // Katarina
+            {c:"Katarina",s:"Classic",i:0},{c:"Katarina",s:"Mercenary",i:1},{c:"Katarina",s:"Red Card",i:2},{c:"Katarina",s:"Bilgewater",i:3},{c:"Katarina",s:"Kitty Cat",i:4},{c:"Katarina",s:"High Command",i:5},{c:"Katarina",s:"Warring Kingdoms",i:6},{c:"Katarina",s:"Slay Belle",i:7},{c:"Katarina",s:"PROJECT",i:9},{c:"Katarina",s:"Death Sworn",i:10},{c:"Katarina",s:"Battle Academia",i:11},
+            // Kayle
+            {c:"Kayle",s:"Classic",i:0},{c:"Kayle",s:"Silver",i:1},{c:"Kayle",s:"Viridian",i:2},{c:"Kayle",s:"Unmasked",i:3},{c:"Kayle",s:"Battleborn",i:4},{c:"Kayle",s:"Judgment",i:5},{c:"Kayle",s:"Aether Wing",i:6},{c:"Kayle",s:"Pentakill",i:14},
+            // Kayn
+            {c:"Kayn",s:"Classic",i:0},{c:"Kayn",s:"Soulhunter",i:1},{c:"Kayn",s:"Odyssey",i:2},
+            // Kennen
+            {c:"Kennen",s:"Classic",i:0},{c:"Kennen",s:"Deadly",i:1},{c:"Kennen",s:"Swamp Master",i:2},{c:"Kennen",s:"Karate",i:3},{c:"Kennen",s:"Kennen M.D.",i:4},{c:"Kennen",s:"Arctic Ops",i:5},{c:"Kennen",s:"Blood Moon",i:6},{c:"Kennen",s:"Super",i:7},
+            // Kha'Zix
+            {c:"Khazix",s:"Classic",i:0},{c:"Khazix",s:"Mecha",i:1},{c:"Khazix",s:"Guardian of the Sands",i:2},{c:"Khazix",s:"Death Blossom",i:3},{c:"Khazix",s:"Dark Star",i:4},{c:"Khazix",s:"Championship",i:5},
+            // Kindred
+            {c:"Kindred",s:"Classic",i:0},{c:"Kindred",s:"Shadowfire",i:1},{c:"Kindred",s:"Super Galaxy",i:2},{c:"Kindred",s:"Spirit Blossom",i:3},
+            // Kled
+            {c:"Kled",s:"Classic",i:0},{c:"Kled",s:"Sir",i:1},{c:"Kled",s:"Count Kledula",i:2},
+            // Kog'Maw
+            {c:"KogMaw",s:"Classic",i:0},{c:"KogMaw",s:"Caterpillar",i:1},{c:"KogMaw",s:"Sonoran",i:2},{c:"KogMaw",s:"Monarch",i:3},{c:"KogMaw",s:"Reindeer",i:4},{c:"KogMaw",s:"Lion Dance",i:5},{c:"KogMaw",s:"Deep Sea",i:6},{c:"KogMaw",s:"Jurassic",i:7},{c:"KogMaw",s:"Battlecast",i:8},{c:"KogMaw",s:"Pug'Maw",i:9},{c:"KogMaw",s:"Hextech",i:10},
+            // LeBlanc
+            {c:"Leblanc",s:"Classic",i:0},{c:"Leblanc",s:"Wicked",i:1},{c:"Leblanc",s:"Prestigious",i:2},{c:"Leblanc",s:"Mistletoe",i:3},{c:"Leblanc",s:"Ravenborn",i:4},{c:"Leblanc",s:"Elderwood",i:5},{c:"Leblanc",s:"Program",i:6},{c:"Leblanc",s:"iG",i:19},{c:"Leblanc",s:"Coven",i:20},
+            // Lee Sin
+            {c:"LeeSin",s:"Classic",i:0},{c:"LeeSin",s:"Traditional",i:1},{c:"LeeSin",s:"Acolyte",i:2},{c:"LeeSin",s:"Dragon Fist",i:3},{c:"LeeSin",s:"Muay Thai",i:4},{c:"LeeSin",s:"Pool Party",i:5},{c:"LeeSin",s:"SKT T1",i:6},{c:"LeeSin",s:"Knockout",i:10},{c:"LeeSin",s:"God Fist",i:11},{c:"LeeSin",s:"Playmaker",i:12},{c:"LeeSin",s:"Storm Dragon",i:16},
+            // Leona
+            {c:"Leona",s:"Classic",i:0},{c:"Leona",s:"Valkyrie",i:1},{c:"Leona",s:"Defender",i:2},{c:"Leona",s:"Iron Solari",i:3},{c:"Leona",s:"Pool Party",i:4},{c:"Leona",s:"PROJECT",i:5},{c:"Leona",s:"Barbecue",i:6},{c:"Leona",s:"Lunar Eclipse",i:8},{c:"Leona",s:"Solar Eclipse",i:9},{c:"Leona",s:"Mecha Kingdoms",i:10},{c:"Leona",s:"Battle Academia",i:11},
+            // Lissandra
+            {c:"Lissandra",s:"Classic",i:0},{c:"Lissandra",s:"Bloodstone",i:1},{c:"Lissandra",s:"Blade Queen",i:2},{c:"Lissandra",s:"Program",i:3},{c:"Lissandra",s:"Coven",i:4},{c:"Lissandra",s:"Dark Cosmic",i:17},
+            // Lucian
+            {c:"Lucian",s:"Classic",i:0},{c:"Lucian",s:"Hired Gun",i:1},{c:"Lucian",s:"Striker",i:2},{c:"Lucian",s:"Heartseeker",i:6},{c:"Lucian",s:"PROJECT",i:7},{c:"Lucian",s:"Demacia Vice",i:8},{c:"Lucian",s:"Pulsefire",i:18},{c:"Lucian",s:"High Noon",i:20},
+            // Lulu
+            {c:"Lulu",s:"Classic",i:0},{c:"Lulu",s:"Bittersweet",i:1},{c:"Lulu",s:"Wicked",i:2},{c:"Lulu",s:"Dragon Trainer",i:3},{c:"Lulu",s:"Winter Wonder",i:4},{c:"Lulu",s:"Pool Party",i:5},{c:"Lulu",s:"Star Guardian",i:6},{c:"Lulu",s:"Cosmic Enchantress",i:7},{c:"Lulu",s:"Pajama Guardian",i:8},
+            // Lux
+            {c:"Lux",s:"Classic",i:0},{c:"Lux",s:"Sorceress",i:1},{c:"Lux",s:"Spellthief",i:2},{c:"Lux",s:"Commando",i:3},{c:"Lux",s:"Imperial",i:4},{c:"Lux",s:"Steel Legion",i:5},{c:"Lux",s:"Star Guardian",i:7},{c:"Lux",s:"Elementalist",i:8},{c:"Lux",s:"Lunar Empress",i:19},{c:"Lux",s:"Pajama Guardian",i:26},{c:"Lux",s:"Battle Academia",i:27},{c:"Lux",s:"Dark Cosmic",i:28},{c:"Lux",s:"Space Groove",i:29},{c:"Lux",s:"Porcelain",i:57},
+            // Malphite
+            {c:"Malphite",s:"Classic",i:0},{c:"Malphite",s:"Shamrock",i:1},{c:"Malphite",s:"Coral Reef",i:2},{c:"Malphite",s:"Marble",i:3},{c:"Malphite",s:"Obsidian",i:4},{c:"Malphite",s:"Glacial",i:5},{c:"Malphite",s:"Mecha",i:6},{c:"Malphite",s:"Ironside",i:7},{c:"Malphite",s:"Odyssey",i:8},{c:"Malphite",s:"Dark Star",i:15},{c:"Malphite",s:"FPX",i:16},
+            // Malzahar
+            {c:"Malzahar",s:"Classic",i:0},{c:"Malzahar",s:"Shadow Prince",i:1},{c:"Malzahar",s:"Vizier",i:2},{c:"Malzahar",s:"Overlord",i:3},{c:"Malzahar",s:"Djinn",i:4},{c:"Malzahar",s:"Snow Day",i:5},{c:"Malzahar",s:"Battle Boss",i:6},{c:"Malzahar",s:"Hextech",i:7},{c:"Malzahar",s:"Beezahar",i:15},
+            // Master Yi
+            {c:"MasterYi",s:"Classic",i:0},{c:"MasterYi",s:"Assassin",i:1},{c:"MasterYi",s:"Chosen",i:2},{c:"MasterYi",s:"Ionia",i:3},{c:"MasterYi",s:"Samurai",i:4},{c:"MasterYi",s:"Headhunter",i:5},{c:"MasterYi",s:"Eternal Sword",i:9},{c:"MasterYi",s:"PROJECT",i:10},{c:"MasterYi",s:"Cosmic Blade",i:11},{c:"MasterYi",s:"Snow Man",i:12},{c:"MasterYi",s:"PsyOps",i:13},
+            // Miss Fortune
+            {c:"MissFortune",s:"Classic",i:0},{c:"MissFortune",s:"Cowgirl",i:1},{c:"MissFortune",s:"Waterloo",i:2},{c:"MissFortune",s:"Secret Agent",i:3},{c:"MissFortune",s:"Candy Cane",i:4},{c:"MissFortune",s:"Road Warrior",i:5},{c:"MissFortune",s:"Mafia",i:6},{c:"MissFortune",s:"Arcade",i:7},{c:"MissFortune",s:"Captain Fortune",i:8},{c:"MissFortune",s:"Pool Party",i:9},{c:"MissFortune",s:"Star Guardian",i:14},{c:"MissFortune",s:"Pajama Guardian",i:15},{c:"MissFortune",s:"Gun Goddess",i:16},{c:"MissFortune",s:"Bewitching",i:18},
+            // Mordekaiser
+            {c:"Mordekaiser",s:"Classic",i:0},{c:"Mordekaiser",s:"Dragon Knight",i:1},{c:"Mordekaiser",s:"Infernal",i:2},{c:"Mordekaiser",s:"Pentakill",i:3},{c:"Mordekaiser",s:"Lord",i:4},{c:"Mordekaiser",s:"King of Clubs",i:5},{c:"Mordekaiser",s:"Dark Star",i:6},{c:"Mordekaiser",s:"PROJECT",i:13},
+            // Morgana
+            {c:"Morgana",s:"Classic",i:0},{c:"Morgana",s:"Exiled",i:1},{c:"Morgana",s:"Sinful Succulence",i:2},{c:"Morgana",s:"Blade Mistress",i:3},{c:"Morgana",s:"Blackthorn",i:4},{c:"Morgana",s:"Ghost Bride",i:5},{c:"Morgana",s:"Victorious",i:6},{c:"Morgana",s:"Bewitching",i:7},{c:"Morgana",s:"Lunar Wraith",i:8},{c:"Morgana",s:"Majestic Empress",i:9},{c:"Morgana",s:"Coven",i:10},{c:"Morgana",s:"Dawnbringer",i:11},
+            // Nami
+            {c:"Nami",s:"Classic",i:0},{c:"Nami",s:"Koi",i:1},{c:"Nami",s:"River Spirit",i:2},{c:"Nami",s:"Urf the Nami-tee",i:3},{c:"Nami",s:"Deep Sea",i:4},{c:"Nami",s:"SKT T1",i:5},{c:"Nami",s:"Program",i:6},{c:"Nami",s:"Splendid Staff",i:8},{c:"Nami",s:"Cosmic Destiny",i:15},
+            // Nasus
+            {c:"Nasus",s:"Classic",i:0},{c:"Nasus",s:"Galactic",i:1},{c:"Nasus",s:"Pharaoh",i:2},{c:"Nasus",s:"Dreadknight",i:3},{c:"Nasus",s:"Riot K-9",i:4},{c:"Nasus",s:"Infernal",i:5},{c:"Nasus",s:"Archduke",i:6},{c:"Nasus",s:"Worldbreaker",i:10},{c:"Nasus",s:"Lunar Guardian",i:14},{c:"Nasus",s:"Battlecast",i:15},
+            // Nautilus
+            {c:"Nautilus",s:"Classic",i:0},{c:"Nautilus",s:"Abyssal",i:1},{c:"Nautilus",s:"Subterranean",i:2},{c:"Nautilus",s:"AstroNautilus",i:3},{c:"Nautilus",s:"Warden",i:4},{c:"Nautilus",s:"Worldbreaker",i:5},{c:"Nautilus",s:"Conqueror",i:6},{c:"Nautilus",s:"Shan Hai Scrolls",i:7},
+            // Neeko
+            {c:"Neeko",s:"Classic",i:0},{c:"Neeko",s:"Winter Wonder",i:1},{c:"Neeko",s:"Star Guardian",i:2},{c:"Neeko",s:"Shan Hai Scrolls",i:3},
+            // Nidalee
+            {c:"Nidalee",s:"Classic",i:0},{c:"Nidalee",s:"Snow Bunny",i:1},{c:"Nidalee",s:"Leopard",i:2},{c:"Nidalee",s:"French Maid",i:3},{c:"Nidalee",s:"Pharaoh",i:4},{c:"Nidalee",s:"Bewitching",i:5},{c:"Nidalee",s:"Headhunter",i:6},{c:"Nidalee",s:"Warring Kingdoms",i:7},{c:"Nidalee",s:"Challenger",i:8},{c:"Nidalee",s:"Super Galaxy",i:9},{c:"Nidalee",s:"Dawnbringer",i:10},
+            // Nocturne
+            {c:"Nocturne",s:"Classic",i:0},{c:"Nocturne",s:"Frozen Terror",i:1},{c:"Nocturne",s:"Void",i:2},{c:"Nocturne",s:"Ravager",i:3},{c:"Nocturne",s:"Haunting",i:4},{c:"Nocturne",s:"Eternum",i:5},{c:"Nocturne",s:"Hextech",i:6},{c:"Nocturne",s:"Elderwood",i:7},
+            // Nunu & Willump
+            {c:"Nunu",s:"Classic",i:0},{c:"Nunu",s:"Sasquatch",i:1},{c:"Nunu",s:"Workshop",i:2},{c:"Nunu",s:"Grungy",i:3},{c:"Nunu",s:"Nunu Bot",i:4},{c:"Nunu",s:"Demolisher",i:5},{c:"Nunu",s:"TPA",i:6},{c:"Nunu",s:"Zombie",i:7},{c:"Nunu",s:"Papercraft",i:8},
+            // Olaf
+            {c:"Olaf",s:"Classic",i:0},{c:"Olaf",s:"Forsaken",i:1},{c:"Olaf",s:"Glacial",i:2},{c:"Olaf",s:"Brolaf",i:3},{c:"Olaf",s:"Pentakill",i:4},{c:"Olaf",s:"Marauder",i:5},{c:"Olaf",s:"SKT T1",i:6},{c:"Olaf",s:"Dragonslayer",i:7},{c:"Olaf",s:"Butcher",i:8},
+            // Orianna
+            {c:"Orianna",s:"Classic",i:0},{c:"Orianna",s:"Gothic",i:1},{c:"Orianna",s:"Sewn Chaos",i:2},{c:"Orianna",s:"Bladecraft",i:3},{c:"Orianna",s:"TPA",i:4},{c:"Orianna",s:"Winter Wonder",i:5},{c:"Orianna",s:"Heartseeker",i:6},{c:"Orianna",s:"Dark Star",i:7},{c:"Orianna",s:"Pool Party",i:8},{c:"Orianna",s:"Victorious",i:14},
+            // Ornn
+            {c:"Ornn",s:"Classic",i:0},{c:"Ornn",s:"Thunder Lord",i:1},{c:"Ornn",s:"Elderwood",i:2},
+            // Pantheon
+            {c:"Pantheon",s:"Classic",i:0},{c:"Pantheon",s:"Myrmidon",i:1},{c:"Pantheon",s:"Ruthless",i:2},{c:"Pantheon",s:"Perseus",i:3},{c:"Pantheon",s:"Full Metal",i:4},{c:"Pantheon",s:"Glaive Warrior",i:5},{c:"Pantheon",s:"Dragonslayer",i:6},{c:"Pantheon",s:"Slayer",i:7},{c:"Pantheon",s:"Baker",i:8},{c:"Pantheon",s:"Pulsefire",i:9},{c:"Pantheon",s:"Ruined",i:10},
+            // Poppy
+            {c:"Poppy",s:"Classic",i:0},{c:"Poppy",s:"Noxus",i:1},{c:"Poppy",s:"Lollipoppy",i:2},{c:"Poppy",s:"Blacksmith",i:3},{c:"Poppy",s:"Ragdoll",i:4},{c:"Poppy",s:"Battle Regalia",i:5},{c:"Poppy",s:"Scarlet Hammer",i:6},{c:"Poppy",s:"Star Guardian",i:7},{c:"Poppy",s:"Snow Fawn",i:8},{c:"Poppy",s:"Hextech",i:9},{c:"Poppy",s:"Astronaut",i:14},
+            // Pyke
+            {c:"Pyke",s:"Classic",i:0},{c:"Pyke",s:"Sand Wraith",i:1},{c:"Pyke",s:"Blood Moon",i:3},{c:"Pyke",s:"PROJECT",i:9},{c:"Pyke",s:"PsyOps",i:16},{c:"Pyke",s:"Sentinel",i:17},{c:"Pyke",s:"Ashen Knight",i:18},
+            // Qiyana
+            {c:"Qiyana",s:"Classic",i:0},{c:"Qiyana",s:"Battle Boss",i:1},{c:"Qiyana",s:"True Damage",i:2},{c:"Qiyana",s:"Lunar Empress",i:9},{c:"Qiyana",s:"Battle Queen",i:10},{c:"Qiyana",s:"Bewitching",i:19},
+            // Quinn
+            {c:"Quinn",s:"Classic",i:0},{c:"Quinn",s:"Phoenix",i:1},{c:"Quinn",s:"Woad Scout",i:2},{c:"Quinn",s:"Corsair",i:3},{c:"Quinn",s:"Heartseeker",i:4},{c:"Quinn",s:"Star Guardian",i:5},
+            // Rakan
+            {c:"Rakan",s:"Classic",i:0},{c:"Rakan",s:"Cosmic Dawn",i:1},{c:"Rakan",s:"Sweetheart",i:2},{c:"Rakan",s:"SSG",i:3},{c:"Rakan",s:"iG",i:4},{c:"Rakan",s:"Star Guardian",i:5},{c:"Rakan",s:"Arcana",i:14},{c:"Rakan",s:"Elderwood",i:15},{c:"Rakan",s:"Empyrean",i:24},
+            // Rammus
+            {c:"Rammus",s:"Classic",i:0},{c:"Rammus",s:"King",i:1},{c:"Rammus",s:"Chrome",i:2},{c:"Rammus",s:"Molten",i:3},{c:"Rammus",s:"Freljord",i:4},{c:"Rammus",s:"Ninja",i:5},{c:"Rammus",s:"Guardian of the Sands",i:6},{c:"Rammus",s:"Sweeper",i:7},{c:"Rammus",s:"Hextech",i:8},
+            // Rek'Sai
+            {c:"RekSai",s:"Classic",i:0},{c:"RekSai",s:"Eternum",i:1},{c:"RekSai",s:"Pool Party",i:2},{c:"RekSai",s:"Blackfrost",i:8},
+            // Renekton
+            {c:"Renekton",s:"Classic",i:0},{c:"Renekton",s:"Galactic",i:1},{c:"Renekton",s:"Outback",i:2},{c:"Renekton",s:"Bloodfury",i:3},{c:"Renekton",s:"Rune Wars",i:4},{c:"Renekton",s:"Scorched Earth",i:5},{c:"Renekton",s:"Pool Party",i:6},{c:"Renekton",s:"Prehistoric",i:7},{c:"Renekton",s:"SKT T1",i:8},{c:"Renekton",s:"Renektoy",i:9},{c:"Renekton",s:"Hextech",i:10},{c:"Renekton",s:"Blackfrost",i:17},{c:"Renekton",s:"PROJECT",i:18},
+            // Rengar
+            {c:"Rengar",s:"Classic",i:0},{c:"Rengar",s:"Headhunter",i:1},{c:"Rengar",s:"Night Hunter",i:2},{c:"Rengar",s:"SSW",i:3},{c:"Rengar",s:"Mecha",i:8},{c:"Rengar",s:"Pretty Kitty",i:9},{c:"Rengar",s:"Guardian of the Sands",i:14},{c:"Rengar",s:"Sentinel",i:20},
+            // Riven
+            {c:"Riven",s:"Classic",i:0},{c:"Riven",s:"Redeemed",i:1},{c:"Riven",s:"Crimson Elite",i:2},{c:"Riven",s:"Battle Bunny",i:3},{c:"Riven",s:"Championship",i:4},{c:"Riven",s:"Dragonblade",i:5},{c:"Riven",s:"Arcade",i:6},{c:"Riven",s:"Dawnbringer",i:16},{c:"Riven",s:"Valiant Sword",i:17},{c:"Riven",s:"Pulsefire",i:18},{c:"Riven",s:"Spirit Blossom",i:20},
+            // Rumble
+            {c:"Rumble",s:"Classic",i:0},{c:"Rumble",s:"Rumble in the Jungle",i:1},{c:"Rumble",s:"Bilgerat",i:2},{c:"Rumble",s:"Super Galaxy",i:3},{c:"Rumble",s:"Badlands Baron",i:4},{c:"Rumble",s:"Space Groove",i:5},
+            // Ryze
+            {c:"Ryze",s:"Classic",i:0},{c:"Ryze",s:"Young",i:1},{c:"Ryze",s:"Tribal",i:2},{c:"Ryze",s:"Uncle",i:3},{c:"Ryze",s:"Triumphant",i:4},{c:"Ryze",s:"Professor",i:5},{c:"Ryze",s:"Zombie",i:6},{c:"Ryze",s:"Dark Crystal",i:7},{c:"Ryze",s:"Pirate",i:8},{c:"Ryze",s:"Whitebeard",i:10},{c:"Ryze",s:"SKT T1",i:11},{c:"Ryze",s:"Arcana",i:13},
+            // Samira
+            {c:"Samira",s:"Classic",i:0},{c:"Samira",s:"PsyOps",i:1},{c:"Samira",s:"Space Groove",i:9},{c:"Samira",s:"High Noon",i:17},
+            // Sejuani
+            {c:"Sejuani",s:"Classic",i:0},{c:"Sejuani",s:"Sabretusk",i:1},{c:"Sejuani",s:"Darkrider",i:2},{c:"Sejuani",s:"Traditional",i:3},{c:"Sejuani",s:"Bear Cavalry",i:4},{c:"Sejuani",s:"Poro Rider",i:5},{c:"Sejuani",s:"Beast Hunter",i:6},{c:"Sejuani",s:"Dawnchaser",i:7},{c:"Sejuani",s:"Firecracker",i:8},{c:"Sejuani",s:"Hextech",i:9},{c:"Sejuani",s:"PROJECT",i:15},
+            // Senna
+            {c:"Senna",s:"Classic",i:0},{c:"Senna",s:"True Damage",i:1},{c:"Senna",s:"High Noon",i:8},{c:"Senna",s:"Lunar Eclipse",i:15},
+            // Seraphine
+            {c:"Seraphine",s:"Classic",i:0},{c:"Seraphine",s:"K/DA ALL OUT",i:1},{c:"Seraphine",s:"Graceful Phoenix",i:2},{c:"Seraphine",s:"Ocean Song",i:3},
+            // Sett
+            {c:"Sett",s:"Classic",i:0},{c:"Sett",s:"Mecha Kingdoms",i:1},{c:"Sett",s:"Pool Party",i:2},{c:"Sett",s:"Obsidian Dragon",i:9},{c:"Sett",s:"Spirit Blossom",i:10},
+            // Shaco
+            {c:"Shaco",s:"Classic",i:0},{c:"Shaco",s:"Mad Hatter",i:1},{c:"Shaco",s:"Royal",i:2},{c:"Shaco",s:"Nutcracko",i:3},{c:"Shaco",s:"Workshop",i:4},{c:"Shaco",s:"Asylum",i:5},{c:"Shaco",s:"Masked",i:6},{c:"Shaco",s:"Wild Card",i:7},{c:"Shaco",s:"Dark Star",i:8},{c:"Shaco",s:"Arcanist",i:9},{c:"Shaco",s:"Crime City Nightmare",i:10},
+            // Shen
+            {c:"Shen",s:"Classic",i:0},{c:"Shen",s:"Frozen",i:1},{c:"Shen",s:"Yellow Jacket",i:2},{c:"Shen",s:"Surgeon",i:3},{c:"Shen",s:"Blood Moon",i:4},{c:"Shen",s:"Warlord",i:5},{c:"Shen",s:"TPA",i:6},{c:"Shen",s:"Pulsefire",i:8},{c:"Shen",s:"PsyOps",i:9},{c:"Shen",s:"Infernal",i:10},
+            // Shyvana
+            {c:"Shyvana",s:"Classic",i:0},{c:"Shyvana",s:"Ironscale",i:1},{c:"Shyvana",s:"Boneclaw",i:2},{c:"Shyvana",s:"Darkflame",i:3},{c:"Shyvana",s:"Ice Drake",i:4},{c:"Shyvana",s:"Championship",i:5},{c:"Shyvana",s:"Super Galaxy",i:6},{c:"Shyvana",s:"Ruined",i:8},
+            // Singed
+            {c:"Singed",s:"Classic",i:0},{c:"Singed",s:"Riot Squad",i:1},{c:"Singed",s:"Hextech",i:2},{c:"Singed",s:"Surfer",i:3},{c:"Singed",s:"Mad Scientist",i:4},{c:"Singed",s:"Augmented",i:5},{c:"Singed",s:"Snow Day",i:6},{c:"Singed",s:"SSW",i:7},{c:"Singed",s:"Beekeeper",i:8},{c:"Singed",s:"Resistance",i:9},
+            // Sion
+            {c:"Sion",s:"Classic",i:0},{c:"Sion",s:"Hextech",i:1},{c:"Sion",s:"Barbarian",i:2},{c:"Sion",s:"Lumberjack",i:3},{c:"Sion",s:"Warmonger",i:4},{c:"Sion",s:"Mecha Zero",i:5},{c:"Sion",s:"Worldbreaker",i:6},
+            // Sivir
+            {c:"Sivir",s:"Classic",i:0},{c:"Sivir",s:"Warrior Princess",i:1},{c:"Sivir",s:"Spectacular",i:2},{c:"Sivir",s:"Huntress",i:3},{c:"Sivir",s:"Bandit",i:4},{c:"Sivir",s:"PAX",i:5},{c:"Sivir",s:"Snowstorm",i:6},{c:"Sivir",s:"Warden",i:7},{c:"Sivir",s:"Victorious",i:8},{c:"Sivir",s:"Neo PAX",i:9},{c:"Sivir",s:"Pizza Delivery",i:10},{c:"Sivir",s:"Blood Moon",i:11},
+            // Sona
+            {c:"Sona",s:"Classic",i:0},{c:"Sona",s:"Muse",i:1},{c:"Sona",s:"Pentakill",i:2},{c:"Sona",s:"Silent Night",i:3},{c:"Sona",s:"Guqin",i:4},{c:"Sona",s:"Arcade",i:5},{c:"Sona",s:"DJ",i:6},{c:"Sona",s:"Sweetheart",i:7},{c:"Sona",s:"Odyssey",i:8},{c:"Sona",s:"PsyOps",i:9},
+            // Soraka
+            {c:"Soraka",s:"Classic",i:0},{c:"Soraka",s:"Dryad",i:1},{c:"Soraka",s:"Divine",i:2},{c:"Soraka",s:"Celestine",i:3},{c:"Soraka",s:"Reaper",i:4},{c:"Soraka",s:"Order of the Banana",i:5},{c:"Soraka",s:"Program",i:6},{c:"Soraka",s:"Star Guardian",i:7},{c:"Soraka",s:"Pajama Guardian",i:8},{c:"Soraka",s:"Winter Wonder",i:9},{c:"Soraka",s:"Dawnbringer",i:10},{c:"Soraka",s:"Nightbringer",i:11},
+            // Swain
+            {c:"Swain",s:"Classic",i:0},{c:"Swain",s:"Northern Front",i:1},{c:"Swain",s:"Bilgewater",i:2},{c:"Swain",s:"Tyrant",i:3},{c:"Swain",s:"Dragon Master",i:4},{c:"Swain",s:"Hextech",i:5},{c:"Swain",s:"Crystal Rose",i:18},
+            // Sylas
+            {c:"Sylas",s:"Classic",i:0},{c:"Sylas",s:"Lunar Wraith",i:1},{c:"Sylas",s:"Freljord",i:9},{c:"Sylas",s:"Prestige Lunar Wraith",i:10},{c:"Sylas",s:"Blackfrost",i:15},
+            // Syndra
+            {c:"Syndra",s:"Classic",i:0},{c:"Syndra",s:"Justicar",i:1},{c:"Syndra",s:"Atlantean",i:2},{c:"Syndra",s:"Queen of Diamonds",i:3},{c:"Syndra",s:"Snow Day",i:4},{c:"Syndra",s:"SKT T1",i:5},{c:"Syndra",s:"Star Guardian",i:9},{c:"Syndra",s:"Pool Party",i:10},{c:"Syndra",s:"Withered Rose",i:11},{c:"Syndra",s:"Bewitching",i:17},
+            // Tahm Kench
+            {c:"TahmKench",s:"Classic",i:0},{c:"TahmKench",s:"Master Chef",i:1},{c:"TahmKench",s:"Urf Kench",i:2},{c:"TahmKench",s:"Coin Emperor",i:3},{c:"TahmKench",s:"Arcana",i:8},
+            // Taliyah
+            {c:"Taliyah",s:"Classic",i:0},{c:"Taliyah",s:"Freljord",i:1},{c:"Taliyah",s:"SSG",i:2},{c:"Taliyah",s:"Pool Party",i:3},{c:"Taliyah",s:"Star Guardian",i:21},
+            // Talon
+            {c:"Talon",s:"Classic",i:0},{c:"Talon",s:"Renegade",i:1},{c:"Talon",s:"Crimson Elite",i:2},{c:"Talon",s:"Dragonblade",i:3},{c:"Talon",s:"SSW",i:4},{c:"Talon",s:"Blood Moon",i:5},{c:"Talon",s:"Enduring Sword",i:15},{c:"Talon",s:"Blackwood",i:16},{c:"Talon",s:"Withered Rose",i:17},
+            // Taric
+            {c:"Taric",s:"Classic",i:0},{c:"Taric",s:"Emerald",i:1},{c:"Taric",s:"Armor of the Fifth Age",i:2},{c:"Taric",s:"Bloodstone",i:3},{c:"Taric",s:"Pool Party",i:4},{c:"Taric",s:"Luminshield",i:8},
+            // Teemo
+            {c:"Teemo",s:"Classic",i:0},{c:"Teemo",s:"Happy Elf",i:1},{c:"Teemo",s:"Recon",i:2},{c:"Teemo",s:"Badger",i:3},{c:"Teemo",s:"Astronaut",i:4},{c:"Teemo",s:"Cottontail",i:5},{c:"Teemo",s:"Super",i:6},{c:"Teemo",s:"Panda",i:7},{c:"Teemo",s:"Omega Squad",i:14},{c:"Teemo",s:"Little Devil",i:15},{c:"Teemo",s:"Beemo",i:16},{c:"Teemo",s:"Spirit Blossom",i:18},
+            // Thresh
+            {c:"Thresh",s:"Classic",i:0},{c:"Thresh",s:"Deep Terror",i:1},{c:"Thresh",s:"Championship",i:2},{c:"Thresh",s:"Blood Moon",i:3},{c:"Thresh",s:"SSW",i:4},{c:"Thresh",s:"Dark Star",i:5},{c:"Thresh",s:"High Noon",i:6},{c:"Thresh",s:"Pulsefire",i:18},{c:"Thresh",s:"FPX",i:19},{c:"Thresh",s:"Spirit Blossom",i:20},
+            // Tristana
+            {c:"Tristana",s:"Classic",i:0},{c:"Tristana",s:"Riot Girl",i:1},{c:"Tristana",s:"Earnest Elf",i:2},{c:"Tristana",s:"Firefighter",i:3},{c:"Tristana",s:"Guerrilla",i:4},{c:"Tristana",s:"Buccaneer",i:5},{c:"Tristana",s:"Rocket Girl",i:6},{c:"Tristana",s:"Dragon Trainer",i:8},{c:"Tristana",s:"Omega Squad",i:10},{c:"Tristana",s:"Little Demon",i:13},{c:"Tristana",s:"Pengu",i:16},
+            // Trundle
+            {c:"Trundle",s:"Classic",i:0},{c:"Trundle",s:"Lil' Slugger",i:1},{c:"Trundle",s:"Junkyard",i:2},{c:"Trundle",s:"Traditional",i:3},{c:"Trundle",s:"Constable",i:4},{c:"Trundle",s:"Dragonslayer",i:5},
+            // Tryndamere
+            {c:"Tryndamere",s:"Classic",i:0},{c:"Tryndamere",s:"Highland",i:1},{c:"Tryndamere",s:"King",i:2},{c:"Tryndamere",s:"Viking",i:3},{c:"Tryndamere",s:"Demonblade",i:4},{c:"Tryndamere",s:"Sultan",i:5},{c:"Tryndamere",s:"Warring Kingdoms",i:6},{c:"Tryndamere",s:"Beast Hunter",i:7},{c:"Tryndamere",s:"Chemtech",i:8},{c:"Tryndamere",s:"Nightmare",i:9},
+            // Twisted Fate
+            {c:"TwistedFate",s:"Classic",i:0},{c:"TwistedFate",s:"PAX",i:1},{c:"TwistedFate",s:"Jack of Hearts",i:2},{c:"TwistedFate",s:"The Magnificent",i:3},{c:"TwistedFate",s:"Tango",i:4},{c:"TwistedFate",s:"High Noon",i:5},{c:"TwistedFate",s:"Musketeer",i:6},{c:"TwistedFate",s:"Underworld",i:7},{c:"TwistedFate",s:"Red Card",i:8},{c:"TwistedFate",s:"Cutpurse",i:9},{c:"TwistedFate",s:"Blood Moon",i:10},{c:"TwistedFate",s:"Pulsefire",i:11},{c:"TwistedFate",s:"Odyssey",i:12},
+            // Twitch
+            {c:"Twitch",s:"Classic",i:0},{c:"Twitch",s:"Kingpin",i:1},{c:"Twitch",s:"Whistler Village",i:2},{c:"Twitch",s:"Medieval",i:3},{c:"Twitch",s:"Gangster",i:4},{c:"Twitch",s:"Vandal",i:5},{c:"Twitch",s:"Pickpocket",i:6},{c:"Twitch",s:"SSW",i:7},{c:"Twitch",s:"Omega Squad",i:8},{c:"Twitch",s:"Ice King",i:9},{c:"Twitch",s:"Shadowfoot",i:10},
+            // Udyr
+            {c:"Udyr",s:"Classic",i:0},{c:"Udyr",s:"Black Belt",i:1},{c:"Udyr",s:"Primal",i:2},{c:"Udyr",s:"Spirit Guard",i:3},{c:"Udyr",s:"Definitely Not",i:4},{c:"Udyr",s:"Dragon Oracle",i:5},{c:"Udyr",s:"Dragonmancer",i:6},
+            // Urgot
+            {c:"Urgot",s:"Classic",i:0},{c:"Urgot",s:"Giant Enemy Crabgot",i:1},{c:"Urgot",s:"Butcher",i:2},{c:"Urgot",s:"Battlecast",i:3},{c:"Urgot",s:"High Noon",i:4},{c:"Urgot",s:"Pajama Party",i:5},
+            // Varus
+            {c:"Varus",s:"Classic",i:0},{c:"Varus",s:"Blight Crystal",i:1},{c:"Varus",s:"Arclight",i:2},{c:"Varus",s:"Arctic Ops",i:3},{c:"Varus",s:"Heartseeker",i:4},{c:"Varus",s:"Swiftbolt",i:5},{c:"Varus",s:"Dark Star",i:6},{c:"Varus",s:"Conqueror",i:7},{c:"Varus",s:"Infernal",i:8},{c:"Varus",s:"Cosmic Hunter",i:9},
+            // Vayne
+            {c:"Vayne",s:"Classic",i:0},{c:"Vayne",s:"Vindicator",i:1},{c:"Vayne",s:"Aristocrat",i:2},{c:"Vayne",s:"Dragonslayer",i:3},{c:"Vayne",s:"Heartseeker",i:4},{c:"Vayne",s:"SKT T1",i:5},{c:"Vayne",s:"Arclight",i:6},{c:"Vayne",s:"Soulstealer",i:10},{c:"Vayne",s:"PROJECT",i:11},{c:"Vayne",s:"Firecracker",i:12},{c:"Vayne",s:"FPX",i:13},{c:"Vayne",s:"Spirit Blossom",i:20},{c:"Vayne",s:"Sentinel",i:21},
+            // Veigar
+            {c:"Veigar",s:"Classic",i:0},{c:"Veigar",s:"White Mage",i:1},{c:"Veigar",s:"Curling",i:2},{c:"Veigar",s:"Veigar Greybeard",i:3},{c:"Veigar",s:"Leprechaun",i:4},{c:"Veigar",s:"Baron Von",i:5},{c:"Veigar",s:"Superb Villain",i:6},{c:"Veigar",s:"Bad Santa",i:7},{c:"Veigar",s:"Final Boss",i:8},{c:"Veigar",s:"Omega Squad",i:9},{c:"Veigar",s:"Elderwood",i:10},{c:"Veigar",s:"Furyhorn Cosplay",i:11},{c:"Veigar",s:"Astronaut",i:16},
+            // Vel'Koz
+            {c:"Velkoz",s:"Classic",i:0},{c:"Velkoz",s:"Battlecast",i:1},{c:"Velkoz",s:"Arclight",i:2},{c:"Velkoz",s:"Definitely Not",i:3},{c:"Velkoz",s:"Infernal",i:10},{c:"Velkoz",s:"Blackfrost",i:11},
+            // Vi
+            {c:"Vi",s:"Classic",i:0},{c:"Vi",s:"Neon Strike",i:1},{c:"Vi",s:"Officer",i:2},{c:"Vi",s:"Debonair",i:3},{c:"Vi",s:"Demon",i:4},{c:"Vi",s:"Warring Kingdoms",i:5},{c:"Vi",s:"PROJECT",i:6},{c:"Vi",s:"Heartbreaker",i:16},{c:"Vi",s:"PsyOps",i:18},{c:"Vi",s:"Arcane",i:28},
+            // Viego
+            {c:"Viego",s:"Classic",i:0},{c:"Viego",s:"Lunar Beast",i:1},{c:"Viego",s:"Dissonance of Pentakill",i:9},{c:"Viego",s:"EDG",i:10},
+            // Viktor
+            {c:"Viktor",s:"Classic",i:0},{c:"Viktor",s:"Full Machine",i:1},{c:"Viktor",s:"Prototype",i:2},{c:"Viktor",s:"Creator",i:3},{c:"Viktor",s:"Death Sworn",i:4},{c:"Viktor",s:"PsyOps",i:5},{c:"Viktor",s:"High Noon",i:13},
+            // Vladimir
+            {c:"Vladimir",s:"Classic",i:0},{c:"Vladimir",s:"Count",i:1},{c:"Vladimir",s:"Marquis",i:2},{c:"Vladimir",s:"Nosferatu",i:3},{c:"Vladimir",s:"Vandal",i:4},{c:"Vladimir",s:"Blood Lord",i:5},{c:"Vladimir",s:"Soulstealer",i:6},{c:"Vladimir",s:"Academy",i:7},{c:"Vladimir",s:"Dark Waters",i:8},{c:"Vladimir",s:"Nightbringer",i:9},{c:"Vladimir",s:"Cosmic Devourer",i:10},
+            // Volibear
+            {c:"Volibear",s:"Classic",i:0},{c:"Volibear",s:"Thunder Lord",i:1},{c:"Volibear",s:"Northern Storm",i:2},{c:"Volibear",s:"Runeguard",i:3},{c:"Volibear",s:"Captain",i:4},{c:"Volibear",s:"El Rayo",i:5},{c:"Volibear",s:"Duality Dragon",i:6},{c:"Volibear",s:"Thousand Pierced",i:7},
+            // Warwick
+            {c:"Warwick",s:"Classic",i:0},{c:"Warwick",s:"Grey",i:1},{c:"Warwick",s:"Urf the Manatee",i:2},{c:"Warwick",s:"Big Bad",i:3},{c:"Warwick",s:"Tundra Hunter",i:4},{c:"Warwick",s:"Feral",i:5},{c:"Warwick",s:"Firefang",i:6},{c:"Warwick",s:"Hyena",i:7},{c:"Warwick",s:"Marauder",i:8},{c:"Warwick",s:"Lunar Guardian",i:9},{c:"Warwick",s:"Old God",i:10},
+            // Xayah
+            {c:"Xayah",s:"Classic",i:0},{c:"Xayah",s:"Cosmic Dusk",i:1},{c:"Xayah",s:"Sweetheart",i:2},{c:"Xayah",s:"SSG",i:3},{c:"Xayah",s:"Star Guardian",i:4},{c:"Xayah",s:"Elderwood",i:8},{c:"Xayah",s:"Arcana",i:9},{c:"Xayah",s:"Brave Phoenix",i:15},
+            // Xerath
+            {c:"Xerath",s:"Classic",i:0},{c:"Xerath",s:"Runeborn",i:1},{c:"Xerath",s:"Battlecast",i:2},{c:"Xerath",s:"Scorched Earth",i:3},{c:"Xerath",s:"Guardian of the Sands",i:4},{c:"Xerath",s:"Dark Star",i:5},
+            // Xin Zhao
+            {c:"XinZhao",s:"Classic",i:0},{c:"XinZhao",s:"Commando",i:1},{c:"XinZhao",s:"Imperial",i:2},{c:"XinZhao",s:"Viscero",i:3},{c:"XinZhao",s:"Winged Hussar",i:4},{c:"XinZhao",s:"Warring Kingdoms",i:5},{c:"XinZhao",s:"Secret Agent",i:6},{c:"XinZhao",s:"Dragonslayer",i:7},{c:"XinZhao",s:"Cosmic Defender",i:8},{c:"XinZhao",s:"Marauder",i:10},
+            // Yasuo
+            {c:"Yasuo",s:"Classic",i:0},{c:"Yasuo",s:"High Noon",i:1},{c:"Yasuo",s:"PROJECT",i:2},{c:"Yasuo",s:"Blood Moon",i:3},{c:"Yasuo",s:"Nightbringer",i:9},{c:"Yasuo",s:"Odyssey",i:10},{c:"Yasuo",s:"Battle Boss",i:16},{c:"Yasuo",s:"True Damage",i:17},{c:"Yasuo",s:"Spirit Blossom",i:18},{c:"Yasuo",s:"Battle Academia",i:37},{c:"Yasuo",s:"Prestige True Damage",i:36},
+            // Yone
+            {c:"Yone",s:"Classic",i:0},{c:"Yone",s:"Spirit Blossom",i:1},{c:"Yone",s:"Battle Academia",i:10},{c:"Yone",s:"Dawnbringer",i:11},{c:"Yone",s:"Ocean Song",i:18},
+            // Yorick
+            {c:"Yorick",s:"Classic",i:0},{c:"Yorick",s:"Undertaker",i:1},{c:"Yorick",s:"Pentakill",i:2},{c:"Yorick",s:"Arclight",i:4},{c:"Yorick",s:"Meowrick",i:5},{c:"Yorick",s:"Resistance",i:6},
+            // Yuumi
+            {c:"Yuumi",s:"Classic",i:0},{c:"Yuumi",s:"Battle Principal",i:1},{c:"Yuumi",s:"Heartseeker",i:2},{c:"Yuumi",s:"Bewitching",i:9},{c:"Yuumi",s:"EDG",i:11},
+            // Zac
+            {c:"Zac",s:"Classic",i:0},{c:"Zac",s:"Special Weapon",i:1},{c:"Zac",s:"Pool Party",i:2},{c:"Zac",s:"Battle Boss",i:7},{c:"Zac",s:"Sweet Dreams",i:14},
+            // Zed
+            {c:"Zed",s:"Classic",i:0},{c:"Zed",s:"Shockblade",i:1},{c:"Zed",s:"SKT T1",i:2},{c:"Zed",s:"Championship",i:3},{c:"Zed",s:"PROJECT",i:4},{c:"Zed",s:"Death Sworn",i:10},{c:"Zed",s:"Galaxy Slayer",i:11},{c:"Zed",s:"PsyOps",i:15},{c:"Zed",s:"Debonair",i:16},{c:"Zed",s:"EDG",i:18},
+            // Ziggs
+            {c:"Ziggs",s:"Classic",i:0},{c:"Ziggs",s:"Mad Scientist",i:1},{c:"Ziggs",s:"Major",i:2},{c:"Ziggs",s:"Pool Party",i:3},{c:"Ziggs",s:"Snow Day",i:4},{c:"Ziggs",s:"Master Arcanist",i:5},{c:"Ziggs",s:"Battle Boss",i:6},{c:"Ziggs",s:"Odyssey",i:7},{c:"Ziggs",s:"Sugar Rush",i:8},{c:"Ziggs",s:"Hextech",i:9},{c:"Ziggs",s:"Arcanist",i:18},
+            // Zilean
+            {c:"Zilean",s:"Classic",i:0},{c:"Zilean",s:"Old Saint",i:1},{c:"Zilean",s:"Groovy",i:2},{c:"Zilean",s:"Shurima Desert",i:3},{c:"Zilean",s:"Time Machine",i:4},{c:"Zilean",s:"Blood Moon",i:5},{c:"Zilean",s:"Sugar Rush",i:6},
+            // Zoe
+            {c:"Zoe",s:"Classic",i:0},{c:"Zoe",s:"Cyber Pop",i:1},{c:"Zoe",s:"Pool Party",i:2},{c:"Zoe",s:"Star Guardian",i:3},{c:"Zoe",s:"Arcanist",i:9},{c:"Zoe",s:"Prestige Arcanist",i:10},{c:"Zoe",s:"EDG",i:11},{c:"Zoe",s:"Bewitching",i:18},
+            // Zyra
+            {c:"Zyra",s:"Classic",i:0},{c:"Zyra",s:"Wildfire",i:1},{c:"Zyra",s:"Haunted",i:2},{c:"Zyra",s:"SKT T1",i:3},{c:"Zyra",s:"Dragon Sorceress",i:4},{c:"Zyra",s:"Coven",i:13},{c:"Zyra",s:"Crystal Rose",i:14},{c:"Zyra",s:"Prestige Coven",i:15}
+        ].map(s => ({champion: s.c, skin: s.s, image: `https://ddragon.leagueoflegends.com/cdn/img/champion/splash/${s.c}_${s.i}.jpg`}));
+
+        console.log(`Base de datos cargada: ${skinsDatabase.length} skins con nombres REALES`);
+
+        // Variables del juego - ZOOM empezando en 650%
+        let currentSkin = null;
+        let attempts = 0;
+        let maxAttempts = 6;
+        let zoomLevels = [6.5, 5.5, 4.5, 3.5, 2.5, 2]; // Zoom empezando en 650%
+        let gameOver = false;
+        let randomX = 50; // Posición X aleatoria (porcentaje)
+        let randomY = 50; // Posición Y aleatoria (porcentaje)
+
+        // Inicializar juego
+        function initGame() {
+            currentSkin = skinsDatabase[Math.floor(Math.random() * skinsDatabase.length)];
+            attempts = 0;
+            gameOver = false;
+            
+            // Generar posición aleatoria para el zoom (evitando los bordes extremos)
+            randomX = 20 + Math.random() * 60; // Entre 20% y 80%
+            randomY = 20 + Math.random() * 60; // Entre 20% y 80%
+            
+            document.getElementById('guesses-list').innerHTML = '';
+            document.getElementById('message').innerHTML = '';
+            document.getElementById('guess-input').value = '';
+            document.getElementById('guess-input').disabled = false;
+            document.getElementById('submit-btn').disabled = false;
+            
+            const img = document.getElementById('skin-image');
+            const loading = document.getElementById('loading-indicator');
+            
+            // Mostrar indicador de carga
+            loading.style.display = 'block';
+            loading.textContent = 'Cargando imagen';
+            img.style.display = 'none';
+            
+            // Cargar la imagen
+            img.onload = function() {
+                loading.style.display = 'none';
+                img.style.display = 'block';
+                applyZoomAndPosition(img, zoomLevels[0]);
+            };
+            
+            img.onerror = function() {
+                console.error('Error loading image:', currentSkin.image);
+                loading.textContent = '⚠️ Error al cargar. Nueva partida...';
+                // Intentar con otra skin automáticamente
+                setTimeout(() => {
+                    initGame();
+                }, 1000);
+            };
+            
+            img.src = currentSkin.image;
+            
+            updateGameInfo();
+        }
+
+        // Aplicar zoom y posición aleatoria
+        function applyZoomAndPosition(img, zoom) {
+            img.style.transform = `scale(${zoom})`;
+            img.style.transformOrigin = `${randomX}% ${randomY}%`;
+        }
+
+        // Actualizar información del juego
+        function updateGameInfo() {
+            document.getElementById('current-attempt').textContent = attempts + 1;
+            document.getElementById('remaining-attempts').textContent = maxAttempts - attempts;
+            const zoomPercent = Math.round((zoomLevels[attempts] / 6.5) * 100);
+            document.getElementById('zoom-level').textContent = (zoomPercent * 6.5) + '%';
+        }
+
+        // Autocompletado
+        function setupAutocomplete() {
+            const input = document.getElementById('guess-input');
+            let currentFocus = -1;
+
+            input.addEventListener('input', function() {
+                const val = this.value;
+                closeAllLists();
+                
+                if (!val) return;
+                
+                currentFocus = -1;
+                
+                const autocompleteDiv = document.createElement('div');
+                autocompleteDiv.setAttribute('id', 'autocomplete-list');
+                autocompleteDiv.setAttribute('class', 'autocomplete-items');
+                this.parentNode.appendChild(autocompleteDiv);
+                
+                const matches = skinsDatabase.filter(skin => {
+                    const fullName = `${skin.champion} ${skin.skin}`.toLowerCase();
+                    return fullName.includes(val.toLowerCase());
+                }).slice(0, 10);
+                
+                matches.forEach(skin => {
+                    const div = document.createElement('div');
+                    const fullName = `${skin.champion} - ${skin.skin}`;
+                    div.innerHTML = fullName;
+                    div.addEventListener('click', function() {
+                        input.value = fullName;
+                        closeAllLists();
+                    });
+                    autocompleteDiv.appendChild(div);
+                });
+            });
+
+            input.addEventListener('keydown', function(e) {
+                let x = document.getElementById('autocomplete-list');
+                if (x) x = x.getElementsByTagName('div');
+                
+                if (e.keyCode === 40) { // Down
+                    currentFocus++;
+                    addActive(x);
+                } else if (e.keyCode === 38) { // Up
+                    currentFocus--;
+                    addActive(x);
+                } else if (e.keyCode === 13) { // Enter
+                    e.preventDefault();
+                    if (currentFocus > -1 && x) {
+                        x[currentFocus].click();
+                    } else {
+                        submitGuess();
+                    }
+                }
+            });
+
+            function addActive(x) {
+                if (!x) return;
+                removeActive(x);
+                if (currentFocus >= x.length) currentFocus = 0;
+                if (currentFocus < 0) currentFocus = (x.length - 1);
+                x[currentFocus].classList.add('autocomplete-active');
+            }
+
+            function removeActive(x) {
+                for (let i = 0; i < x.length; i++) {
+                    x[i].classList.remove('autocomplete-active');
+                }
+            }
+
+            function closeAllLists(elmnt) {
+                const items = document.getElementsByClassName('autocomplete-items');
+                for (let i = 0; i < items.length; i++) {
+                    if (elmnt !== items[i] && elmnt !== input) {
+                        items[i].parentNode.removeChild(items[i]);
+                    }
+                }
+            }
+
+            document.addEventListener('click', function(e) {
+                closeAllLists(e.target);
+            });
+        }
+
+        // Enviar intento
+        function submitGuess() {
+            if (gameOver) return;
+
+            const input = document.getElementById('guess-input');
+            const guessValue = input.value.trim();
+            
+            if (!guessValue) {
+                showMessage('Por favor, escribe un nombre', 'failure');
+                return;
+            }
+
+            attempts++;
+            
+            const parts = guessValue.split(' - ');
+            let championGuess = parts[0]?.trim();
+            let skinGuess = parts[1]?.trim() || '';
+
+            if (!skinGuess) {
+                championGuess = guessValue;
+            }
+
+            const isCorrect = championGuess.toLowerCase() === currentSkin.champion.toLowerCase() && 
+                            skinGuess.toLowerCase() === currentSkin.skin.toLowerCase();
+
+            // Agregar intento a la lista
+            const guessesList = document.getElementById('guesses-list');
+            const guessDiv = document.createElement('div');
+            guessDiv.className = 'guess-item' + (isCorrect ? ' correct' : '');
+            guessDiv.innerHTML = `
+                <span class="guess-number">Intento ${attempts}</span>
+                <span class="guess-text">${guessValue}</span>
+            `;
+            guessesList.insertBefore(guessDiv, guessesList.firstChild);
+
+            if (isCorrect) {
+                endGame(true);
+            } else if (attempts >= maxAttempts) {
+                endGame(false);
+            } else {
+                // Alejar zoom manteniendo la posición aleatoria
+                const img = document.getElementById('skin-image');
+                applyZoomAndPosition(img, zoomLevels[attempts]);
+                updateGameInfo();
+                input.value = '';
+            }
+        }
+
+        // Mostrar mensaje
+        function showMessage(text, type) {
+            const messageDiv = document.getElementById('message');
+            messageDiv.className = `message ${type}`;
+            messageDiv.innerHTML = text;
+            
+            setTimeout(() => {
+                if (messageDiv.innerHTML === text) {
+                    messageDiv.innerHTML = '';
+                }
+            }, 3000);
+        }
+
+        // Terminar juego
+        function endGame(won) {
+            gameOver = true;
+            document.getElementById('guess-input').disabled = true;
+            document.getElementById('submit-btn').disabled = true;
+
+            // Mostrar imagen completa
+            const img = document.getElementById('skin-image');
+            img.style.transform = 'scale(1)';
+
+            const messageDiv = document.getElementById('message');
+            
+            if (won) {
+                messageDiv.className = 'message success';
+                messageDiv.innerHTML = `
+                    🎉 ¡CORRECTO! 🎉<br>
+                    Era ${currentSkin.champion} - ${currentSkin.skin}<br>
+                    Lo adivinaste en ${attempts} ${attempts === 1 ? 'intento' : 'intentos'}
+                `;
+            } else {
+                messageDiv.className = 'message failure';
+                messageDiv.innerHTML = `
+                    😞 ¡Se acabaron los intentos!<br>
+                    Era ${currentSkin.champion} - ${currentSkin.skin}
+                `;
+            }
+
+            // Botón de nuevo juego
+            const newGameBtn = document.createElement('button');
+            newGameBtn.className = 'new-game-btn';
+            newGameBtn.textContent = 'Nueva Partida';
+            newGameBtn.onclick = initGame;
+            messageDiv.appendChild(newGameBtn);
+        }
+
+        // Inicializar al cargar
+        window.onload = function() {
+            initGame();
+            setupAutocomplete();
+        };
+    </script>
+</body>
+</html>
